@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Parabel-Sprung | 10 Level + Level-Editor</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#16354b;background:#eaf6ff}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}.app{max-width:1060px;margin:auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(21px,4vw,32px);margin:6px 0}p{margin:5px 0 12px}.pill{background:#fff;border-radius:40px;padding:7px 13px;font-weight:800}
+.stage{position:relative;border:4px solid #204b70;border-radius:17px;overflow:hidden;background:#9dd9ff}.stage canvas{width:100%;height:auto;aspect-ratio:1000/500;display:block;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#07344ed1;padding:12px}.overlay[hidden]{display:none}.panel{background:#fff;border-radius:17px;padding:clamp(16px,3vw,27px);text-align:center;max-width:510px;box-shadow:0 10px 38px #071c3360}.panel h2{font-size:clamp(21px,4vw,32px);margin:0 0 11px}.panel p{line-height:1.5}
+.controls{background:#fff;margin:7px 0 10px;border-radius:14px;padding:10px;box-shadow:0 4px 16px #123c5c1a}.formulas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px}.function{border:2px solid #dceaf1;border-left:7px solid var(--line);border-radius:12px;padding:8px 11px}.function h3{margin:0 0 3px;font-size:15px}.formula{font-size:clamp(15px,2.2vw,19px);font-weight:850;white-space:normal;overflow-wrap:anywhere}.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}label{display:block;font-weight:750;font-size:14px}input[type=range]{width:100%;height:24px;accent-color:var(--line);cursor:pointer}input:disabled{opacity:.55}.range{font-size:11px;color:#587083;display:flex;justify-content:space-between}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:7px}button{border:0;border-radius:11px;background:#ffbd2e;color:#17354f;font-size:16px;font-weight:800;padding:9px 15px;min-height:42px;cursor:pointer}button.secondary{background:#dfebf5}button:disabled{opacity:.5;cursor:not-allowed}.status{font-weight:800;margin-left:auto}.hint{font-size:14px;color:#49687c;margin-top:6px;line-height:1.3}.help{font-size:13px;color:#49687c;margin-top:5px}
+@media(max-width:610px){.app{padding:7px}.controls{padding:11px}.sliders{gap:8px}label{font-size:13px}.function{padding:9px}.status{width:100%;margin-left:0}}
+@media(max-width:390px){.sliders{grid-template-columns:1fr}}
+.teacher-trigger{background:#e0edf7;font-size:13px;min-height:34px;padding:6px 11px;border-radius:10px}
+.teacher-modal[hidden]{display:none}.teacher-modal{position:fixed;inset:0;z-index:50;background:#092c47aa;display:grid;place-items:center;padding:15px}
+.teacher-box{width:min(100%,420px);max-height:90vh;overflow:auto;border-radius:16px;background:white;padding:20px;box-shadow:0 14px 40px #001c33aa}
+.teacher-box h2{margin:0 0 10px}.teacher-box p{line-height:1.45}.teacher-box input,.teacher-box select{display:block;width:100%;margin:9px 0 12px;min-height:44px;border:1px solid #9bb7c9;border-radius:9px;padding:8px;font:inherit}
+.teacher-box .actions{justify-content:flex-start}
+.teacher-box input[type="range"]{padding:0;min-height:36px;accent-color:#1267d5;cursor:pointer}
+.teacher-level-ends{display:flex;justify-content:space-between;font-size:12px;color:#587083;margin-top:-8px;margin-bottom:10px}.teacher-error{color:#a92828;font-size:14px;min-height:20px}
+.equation-box{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:8px}.equation-box input{flex:1;min-width:200px;max-width:650px;min-height:46px;font-size:18px;border:2px solid #89b0d2;border-radius:10px;padding:7px 12px;color:#16354b}.equation-box input:focus{outline:3px solid #b4ddff}.equation-error{font-size:13px;margin-top:7px;min-height:18px;color:#a32b2b}.equation-help{color:#49687c;font-size:13px;margin-top:6px}.equation-note{font-size:13px;color:#21643e;margin-top:5px}
+
+.editor-panel[hidden]{display:none}.editor-panel{background:#fff;border:2px solid #78a4ca;border-radius:16px;padding:14px;margin:9px 0;box-shadow:0 4px 18px #123c5c20}
+.editor-panel h2{margin:0 0 5px;font-size:22px}.editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;margin:10px 0}
+.editor-grid label{font-size:14px}.editor-grid input,.editor-grid select,.editor-panel textarea{width:100%;min-height:42px;border:1px solid #9bb7c9;border-radius:9px;padding:7px 9px;font:inherit;background:white}
+.editor-panel textarea{min-height:80px;font-family:ui-monospace,monospace;font-size:12px}.editor-feedback{font-size:14px;font-weight:650;min-height:22px;margin:5px 0;color:#215c75}.editor-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.editor-controls button{font-size:14px;min-height:38px}
+.editor-panel .editor-help{font-size:13px;color:#42647a}.editor-panel .draft-list{font-size:13px;color:#42647a;margin:5px 0}
+.editor-curve{border:2px solid #d6e6f1;border-left:6px solid var(--line);border-radius:12px;padding:11px;background:#f9fcff;min-width:0}.editor-curve h3{margin:0 0 5px;font-size:16px}.editor-text-input{width:100%;min-height:43px;border:2px solid #8eafca;border-radius:9px;padding:8px 10px;font:inherit;font-size:17px;background:white}.editor-input-error{font-size:12px;color:#a52a2a;min-height:17px;margin-top:4px}.editor-mode-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:8px 0}.editor-mode-row label{font-size:14px}.editor-mode-row select{max-width:210px}.editor-curve .formula{font-size:16px}.editor-range-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:7px}.editor-range-grid label{display:block;font-size:13px}.editor-range-grid input[type=range]{width:100%;min-height:30px;height:30px;padding:0;border:0;accent-color:var(--line);touch-action:pan-y}.editor-range-grid .range{font-size:11px}.editor-equations{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:10px 0}@media(max-width:500px){.editor-range-grid{grid-template-columns:1fr 1fr}}
+#game.editor-active{cursor:crosshair;touch-action:manipulation}
+@media(max-width:610px){.editor-grid{grid-template-columns:1fr 1fr}}@media(max-width:410px){.editor-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><h1>🍄 Parabel-Sprung</h1><span class="pill" id="levelBadge">Level 1</span><button type="button" class="teacher-trigger" id="editorOpenShortcut" hidden>🛠️ Editor</button><button type="button" class="teacher-trigger" id="teacherOpen" aria-label="Lehrermodus öffnen">🔒 Lehrermodus</button></header>
+<p id="description">Verändere die Parabel und sammle alle Münzen.</p>
+<section id="editorPanel" class="editor-panel" hidden aria-label="Eigenen Level gestalten">
+ <h2>🛠️ Dein eigener Level</h2>
+ <p>Gestalte eigene Parabeln mit Schiebereglern oder durch Eingabe einer Funktionsgleichung.</p>
+ <div class="editor-grid">
+  <div><label for="editorTitle">Levelname</label><input id="editorTitle" maxlength="60" value="Mein Parabel-Level"></div>
+  <div><label for="editorCount">Anzahl der Parabeln</label><select id="editorCount"><option value="1">1 Parabel</option><option value="2">2 Parabeln</option></select></div>
+  <div><label for="editorMode">Parabeln gestalten mit</label><select id="editorMode"><option value="slider">🎚️ Schiebereglern</option><option value="text">✏️ Freitext</option></select></div>
+  <div id="editorBoundaryBox" hidden><label for="editorBoundary">Wechsel bei x =</label><input id="editorBoundary" type="number" min="1" max="9" step="0.5" value="5"></div>
+ </div>
+ <div id="editorEquations" class="editor-equations"></div>
+ <p class="editor-help">Gestalte deine Parabeln mit Reglern oder Freitext. Tippe dann ins Spielfeld, um Münzen zu setzen (x zwischen 0 und 10). Beim Testen sind die Musterlösungen verborgen. Maximal 8 Münzen.</p>
+ <div class="editor-controls">
+  <button id="editorAuto" type="button">✨ 4 Münzen auf die Graphen</button>
+  <button id="editorUndo" class="secondary" type="button">↶ Letzte Münze entfernen</button>
+  <button id="editorClear" class="secondary" type="button">Münzen löschen</button>
+  <button id="editorTest" type="button">▶ Level testen</button>
+ </div>
+ <div id="editorCoins" class="draft-list"></div>
+ <div id="editorFeedback" class="editor-feedback" role="status"></div>
+ <div class="editor-controls">
+  <button id="editorExport" class="secondary" type="button">📋 Level-Code erstellen</button>
+  <button id="editorImport" class="secondary" type="button">📥 Level-Code laden</button>
+  <button id="editorExit" class="secondary" type="button">← Zur Levelübersicht</button>
+ </div>
+ <label for="editorCode">Level-Code zum Kopieren oder Einfügen</label><textarea id="editorCode" spellcheck="false" placeholder="Hier erscheint dein Level-Code."></textarea>
+ </section>
+ <section class="controls" id="gameControls">
+<div id="functionControls" class="formulas"></div>
+<div class="actions"><button id="jump">▶ Sprung starten</button><button class="secondary" id="reset">↺ Level zurücksetzen</button><span class="status" id="status" aria-live="polite">Münzen: 0 / 3</span></div>
+<div class="hint" id="hint">Tipp: Die kräftige Linie zeigt die Flugbahn. Die blasse Verlängerung zeigt den übrigen Graphen.</div>
+<div class="help">🎯 Ziel: Führe deine Flugbahn durch alle Münzen.</div>
+</section>
+<section class="stage" aria-label="Koordinatensystem, Parabeln, Spielfigur und Münzen">
+<canvas id="game" width="1000" height="500"></canvas>
+<div class="overlay" id="overlay"><div class="panel"><h2 id="overlayTitle">⭐ Willkommen!</h2><p id="overlayText">Steuere eine Spielfigur durch Parabeln und sammle Münzen. Jedes Level wird anspruchsvoller. Ab Level 6 gibt es zwei getrennt einstellbare Flugbahnen.</p><button id="overlayButton">Spiel starten</button></div></div>
+</section>
+
+</main>
+<div class="teacher-modal" id="teacherModal" hidden>
+ <div class="teacher-box" role="dialog" aria-modal="true" aria-labelledby="teacherTitle">
+  <h2 id="teacherTitle">🔒 Lehrermodus</h2>
+  <div id="teacherLogin">
+   <p>Lehrkraft-Code eingeben, um ein beliebiges Level zu öffnen.</p>
+   <label for="teacherCode">Lehrer-Code</label>
+   <input id="teacherCode" type="password" autocomplete="off" placeholder="Code eingeben">
+   <div class="teacher-error" id="teacherError" aria-live="polite"></div>
+   <div class="actions"><button type="button" id="teacherUnlock">Freischalten</button><button type="button" class="secondary" id="teacherCloseLogin">Abbrechen</button></div>
+  </div>
+  <div id="teacherChooser" hidden>
+   <p>Wähle ein Level. Die aktuelle Spielrunde wird beim Wechsel zurückgesetzt.</p>
+   <label for="teacherLevel">Direkt zu: <strong id="teacherLevelLabel">Level 1</strong></label>
+   <input id="teacherLevel" type="range" min="0" max="10" step="1" value="0" aria-label="Level auswählen, letzter Wert öffnet den Level-Editor">
+   <div class="teacher-level-ends"><span>Level 1</span><span>🛠️ Editor</span></div>
+   <div class="actions"><button type="button" id="teacherEditor">🛠️ Level-Editor</button><button type="button" id="teacherGo">▶ Level öffnen</button><button type="button" class="secondary" id="teacherClose">Schließen</button></div>
+  </div>
+ </div>
+</div>
+<script>
+(() => {
+'use strict';
+// Jedes Level besitzt ein Array "paths". Dadurch funktionieren ein oder mehrere Parabelabschnitte.
+// "from" und "to" legen fest, in welchem x-Intervall die jeweilige Parabel gilt.
+// "editable" definiert, welche Parameter die Lernenden ändern dürfen.
+// Alle Münzen liegen auf mindestens einer erreichbaren Musterlösung.
+const levels = [
+ { title:'Level 1 – Höhenverschiebung', description:'Verändere nur e: Schiebe die Parabel nach oben oder unten.',
+   paths:[{from:0,to:10, start:{a:-0.15,d:5,e:5}, editable:['e'], solution:{a:-0.15,d:5,e:7.5}}],
+   coins:[{x:2,y:6.15},{x:5,y:7.5},{x:8,y:6.15}], hint:'Nur e ist freigeschaltet: Was passiert mit dem Scheitelpunkt?' },
+ { title:'Level 2 – Nach links und rechts', description:'Verändere d und e, um die drei Münzen zu erreichen.',
+   paths:[{from:0,to:10, start:{a:-0.25,d:5,e:6}, editable:['d','e'], solution:{a:-0.25,d:4,e:8}}],
+   coins:[{x:2,y:7},{x:4,y:8},{x:6,y:7}], hint:'Der Parameter d bestimmt die x-Koordinate des Scheitelpunkts.' },
+ { title:'Level 3 – Streckung und Stauchung', description:'Nun kannst du a, d und e selbst verändern.',
+   paths:[{from:0,to:10, start:{a:-0.15,d:5,e:6}, editable:['a','d','e'], solution:{a:-0.32,d:4.5,e:8.2}}],
+   coins:[{x:1.5,y:5.32},{x:4.5,y:8.2},{x:7.5,y:5.32}], hint:'Ändere a, damit die Parabel schmaler oder breiter wird.' },
+ { title:'Level 4 – Verschobener Scheitel', description:'Drei Münzen liegen auf einer Parabel mit einem weiter rechts liegenden Scheitel.',
+   paths:[{from:0,to:10, start:{a:-0.35,d:4,e:7}, editable:['a','d','e'], solution:{a:-0.2,d:6,e:8}}],
+   coins:[{x:3,y:6.2},{x:6,y:8},{x:9,y:6.2}], hint:'Suche zuerst den höchsten Punkt und passe dann die Breite an.' },
+ { title:'Level 5 – Meisterprüfung', description:'Finde die passende Parabel für eine höhere und schmalere Flugbahn.',
+   paths:[{from:0,to:10, start:{a:-0.2,d:4,e:7}, editable:['a','d','e'], solution:{a:-0.4,d:5,e:9}}],
+   coins:[{x:2,y:5.4},{x:5,y:9},{x:8,y:5.4}], hint:'Hier musst du alle drei Parameter sinnvoll kombinieren.' },
+ { title:'Level 6 – Doppelter Parabelsprung', description:'Zwei Parabeln! Blaue Bahn von x = 0 bis 5, rote Bahn von x = 5 bis 10. Beide müssen bei x = 5 zusammenpassen.',
+   paths:[
+     {from:0,to:5, start:{a:-0.2,d:2.5,e:6}, editable:['a','d','e'], solution:{a:-0.4,d:2.5,e:7.5}},
+     {from:5,to:10,start:{a:-0.2,d:7.5,e:6}, editable:['a','d','e'], solution:{a:-0.4,d:7.5,e:7.5}}
+   ],
+   coins:[{x:1.5,y:7.1},{x:3.5,y:7.1},{x:6.5,y:7.1},{x:8.5,y:7.1}],
+   hint:'Stelle beide Funktionsgleichungen getrennt ein. An x = 5 müssen die beiden Funktionswerte annähernd übereinstimmen.' },
+ { title:'Level 7 – Deine eigene Funktionsgleichung',
+   description:'Keine Schieberegler mehr: Gib eine quadratische Funktion ein und führe Mario zu allen vier Münzen.',
+   mode:'text',
+   paths:[{from:0,to:10,start:{a:-0.15,d:5,e:5},editable:[],solution:{a:-0.3,d:4,e:8}}],
+   coins:[{x:2,y:6.8},{x:4,y:8},{x:6,y:6.8},{x:8,y:3.2}],
+   hint:'Bestimme aus den Münzpositionen eine passende quadratische Funktion. Gib die Gleichung selbst ein, zum Beispiel in Scheitelpunktform oder Normalform.' },
+ { title:'Level 8 – Scheitelpunkt gesucht',
+   description:'Stelle selbst eine Parabel auf, die durch alle vier Münzen führt.',
+   mode:'text',
+   paths:[{from:0,to:10,start:{a:-0.2,d:5,e:6},editable:[],solution:{a:-0.2,d:6,e:8}}],
+   coins:[{x:2,y:4.8},{x:4,y:7.2},{x:6,y:8},{x:9,y:6.2}],
+   hint:'Wo könnte der Scheitelpunkt liegen? Nutze die Symmetrie der Parabel.' },
+ { title:'Level 9 – Nach oben geöffnet',
+   description:'Jetzt führt eine nach oben geöffnete Parabel durch die Münzen. Gib deine Funktionsgleichung ein.',
+   mode:'text',
+   paths:[{from:0,to:10,start:{a:0.2,d:4,e:1},editable:[],solution:{a:0.2,d:4,e:1}}],
+   coins:[{x:1,y:2.8},{x:3,y:1.2},{x:5,y:1.2},{x:8,y:4.2}],
+   hint:'Bei einer nach oben geöffneten Parabel ist a positiv. Finde zuerst den Tiefpunkt.' },
+ { title:'Level 10 – Zwei eigene Parabeln',
+   description:'Gib zwei quadratische Funktionen selbst ein. Die blaue Bahn gilt von x = 0 bis 5, die rote von x = 5 bis 10. Beide müssen bei x = 5 zusammenpassen.',
+   mode:'text',
+   paths:[
+     {from:0,to:5,start:{a:-0.2,d:3,e:7},editable:[],solution:{a:-0.25,d:3,e:8}},
+     {from:5,to:10,start:{a:-0.2,d:7,e:7},editable:[],solution:{a:-0.4,d:7,e:8.6}}
+   ],
+   coins:[{x:1,y:7},{x:3,y:8},{x:7,y:8.6},{x:9,y:7}],
+   hint:'Bestimme f(x) und g(x) getrennt. Überprüfe anschließend, ob f(5) und g(5) übereinstimmen.' }
+];
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+// Sichtbarer Koordinatenbereich: Hier kannst du die Achsengrenzen ändern.
+// x = -5 bis 13 und y = -3 bis 10,5 zeigen alle vier Quadranten.
+const view={xMin:-5,xMax:13,yMin:-3,yMax:10.5};
+const plot={left:55,right:965,top:28,bottom:462};
+const $=id=>document.getElementById(id);
+const colors=['#1267d5','#df4d39','#9b48c9','#13846f'];
+const fmt=(n,d=1)=>Number(n).toFixed(d).replace('.',',').replace('-','−');
+const px=x=>plot.left+(x-view.xMin)/(view.xMax-view.xMin)*(plot.right-plot.left);
+const py=y=>plot.bottom-(y-view.yMin)/(view.yMax-view.yMin)*(plot.bottom-plot.top);
+const f=(p,x)=>p.a*(x-p.d)**2+p.e;
+let levelIndex=0,paths=[],coins=[],progress=0,playing=false,lastTime=null,started=false,overlayAction='start',rafId=0;
+let editorOpen=false, customPlaying=false, editorUnlocked=false, editorDraft=null, editorDesignPaths=[];
+const originalDescription=$('description').textContent;
+
+// Bewusst ohne eval(): Akzeptiert nur quadratische Funktionen in Scheitelpunkt- oder Normalform.
+function parseEquation(raw){
+ let s=raw.trim().toLowerCase().replace(/[−–]/g,'-').replace(/,/g,'.').replace(/[²]/g,'^2').replace(/[·×]/g,'*').replace(/\s+/g,'');
+ s=s.replace(/^(?:f\(x\)|y)=/,'');
+ if(!s || s.length>120)return null;
+ const number='(?:\\d+(?:\\.\\d+)?|\\.\\d+)';
+ const coeff='([+-]?(?:'+number+')?)';
+ const vertex=new RegExp('^'+coeff+'\\*?\\(x([+-]'+number+')?\\)\\^2([+-]'+number+')?$');
+ let m=s.match(vertex);
+ const coefficient=value=>value===''||value==='+'?1:value==='-'?-1:Number(value);
+ if(m){
+   const a=coefficient(m[1]),d=-(Number(m[2]||0)),e=Number(m[3]||0);
+   if(Number.isFinite(a)&&a!==0&&Number.isFinite(d)&&Number.isFinite(e))return {a,d,e};
+   return null;
+ }
+ // Normalform: ax^2 + bx + c; z.B. -0,3x^2+2,4x+3,2.
+ if(!s.match(/x\^2/))return null;
+ const terms=s.match(/[+-]?[^+-]+/g)||[];
+ if(terms.join('')!==s)return null;
+ let A=0,B=0,C=0,quadratic=false;
+ for(const term of terms){
+   if(term.endsWith('x^2')){
+     let v=term.slice(0,-3).replace(/\*$/,'');
+     if(v && v!=='+' && v!=='-' && !new RegExp('^[+-]?'+number+'$').test(v))return null;
+     A+=coefficient(v);quadratic=true;
+   } else if(term.endsWith('x')){
+     let v=term.slice(0,-1).replace(/\*$/,'');
+     if(v && v!=='+' && v!=='-' && !new RegExp('^[+-]?'+number+'$').test(v))return null;
+     B+=coefficient(v);
+   } else {
+     if(!new RegExp('^[+-]?'+number+'$').test(term))return null;
+     C+=Number(term);
+   }
+ }
+ if(!quadratic||!Number.isFinite(A)||A===0||!Number.isFinite(B)||!Number.isFinite(C))return null;
+ const d=-B/(2*A),e=C-B*B/(4*A);
+ return Number.isFinite(d)&&Number.isFinite(e)?{a:A,d,e}:null;
+}
+function isTextLevel(){return customPlaying ? editorDraft?.mode==='text' : (!editorOpen && levels[levelIndex].mode==='text');}
+function applyEquation(idx){
+ const input=$('equationInput'+idx);if(!input||playing)return false;
+ const parsed=parseEquation(input.value);
+ const p=paths[idx];
+ if(!parsed){
+  p.hasEquation=false;
+  $('equationError'+idx).textContent='Ungültige Eingabe. Beispiel: -0,2(x-3)^2+7 oder -0,2x^2+1,2x+5.';
+  $('equationResult'+idx).textContent='';
+  progress=paths[0].from;coins.forEach(c=>c.got=false);updateStatus();disableInputs(false);draw();return false;
+ }
+ Object.assign(p,parsed);p.hasEquation=true;
+ $('equationError'+idx).textContent='';
+ $('equationResult'+idx).textContent=`Erkannt: a = ${fmt(parsed.a,2)}, d = ${fmt(parsed.d,2)}, e = ${fmt(parsed.e,2)}.`;
+ progress=paths[0].from;coins.forEach(c=>c.got=false);updateStatus();disableInputs(false);draw();return true;
+}
+
+function showOverlay(title,body,button,action){$('overlayTitle').textContent=title;$('overlayText').textContent=body;$('overlayButton').textContent=button;overlayAction=action;$('overlay').hidden=false;}
+function buildControls(){
+ const host=$('functionControls');host.innerHTML='';
+ if(isTextLevel()){
+  paths.forEach((path,idx)=>{
+   const group=document.createElement('div');
+   group.className='function';group.style.setProperty('--line',colors[idx]);
+   const name=paths.length===1?'Deine quadratische Funktion':`${idx===0?'Blaue':'Rote'} Parabel (${path.from} ≤ x ≤ ${path.to})`;
+   const letter=idx===0?'f':'g';
+   group.innerHTML=`<h3>✍️ ${name}</h3>
+     <div class="equation-box"><label for="equationInput${idx}">${letter}(x) =</label>
+     <input id="equationInput${idx}" type="text" inputmode="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+       placeholder="z. B. -0,2(x-3)^2+7" aria-describedby="equationError${idx} equationResult${idx}">
+     <button type="button" id="applyEquation${idx}">Graph zeichnen</button></div>
+     <div class="equation-error" id="equationError${idx}" role="status"></div>
+     <div class="equation-note" id="equationResult${idx}" aria-live="polite"></div>`;
+   host.appendChild(group);
+   $('applyEquation'+idx).addEventListener('click',()=>applyEquation(idx));
+   $('equationInput'+idx).addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();applyEquation(idx);}});
+   $('equationInput'+idx).addEventListener('input',()=>{
+    path.hasEquation=false;disableInputs(false);
+    $('equationError'+idx).textContent='';$('equationResult'+idx).textContent='Noch nicht übernommen – „Graph zeichnen“ wählen.';
+    progress=paths[0].from;coins.forEach(c=>c.got=false);updateStatus();draw();
+   });
+  });
+  const note=document.createElement('div');note.className='equation-help';
+  note.textContent='Eingabe: Scheitelpunktform, z. B. -0,2(x-3)^2+7, oder Normalform, z. B. -0,2x^2+1,2x+5. Komma oder Punkt möglich.';
+  host.appendChild(note);
+  return;
+ }
+
+ paths.forEach((path,idx)=>{
+  const group=document.createElement('div');group.className='function';group.style.setProperty('--line',colors[idx]);
+  const heading=document.createElement('h3');heading.textContent=paths.length===1?'Quadratische Funktion':`${idx===0?'Blaue':'Rote'} Parabel: ${path.from} ≤ x ≤ ${path.to}`;group.appendChild(heading);
+  const formula=document.createElement('div');formula.className='formula';group.appendChild(formula);
+  const sliders=document.createElement('div');sliders.className='sliders';
+  for(const key of ['a','d','e']){
+   const wrap=document.createElement('div');const label=document.createElement('label');const input=document.createElement('input');const out=document.createElement('output');
+   const limits=key==='a'?[-0.8,0.8,0.01]:key==='d'?[-5,13,0.1]:[-3,10.5,0.1];
+   input.type='range';input.min=limits[0];input.max=limits[1];input.step=limits[2];input.value=String(path[key]);
+   input.disabled=!path.editable.includes(key);input.setAttribute('aria-label',`Parabel ${idx+1}, Parameter ${key}`);
+   label.textContent=`${key} = `;label.appendChild(out);wrap.appendChild(label);wrap.appendChild(input);
+   const range=document.createElement('div');range.className='range';range.innerHTML=`<span>${fmt(limits[0],key==='a'?2:1)}</span><span>${fmt(limits[1],key==='a'?2:1)}</span>`;wrap.appendChild(range);sliders.appendChild(wrap);
+   input.addEventListener('input',()=>{if(playing)return;path[key]=Number(input.value);progress=0;coins.forEach(c=>c.got=false);updateStatus();syncFormulas();draw();});
+   path.inputs??={};path.outputs??={};path.inputs[key]=input;path.outputs[key]=out;
+  }
+  group.appendChild(sliders);host.appendChild(group);path.formulaNode=formula;
+ });syncFormulas();
+}
+function syncFormulas(){for(const p of paths){
+ for(const key of ['a','d','e'])p.outputs[key].textContent=fmt(p[key],key==='a'?2:1);
+ p.formulaNode.textContent=`${paths.length===1?'f':paths.indexOf(p)===0?'f':'g'}(x) = ${fmt(p.a,2)} · (x ${p.d>=0?'−':'+'} ${fmt(Math.abs(p.d))})² + ${fmt(p.e)}`;
+}}
+function loadLevel(idx){
+ editorOpen=false;customPlaying=false;$('editorPanel').hidden=true;$('gameControls').hidden=false;
+ cancelAnimationFrame(rafId);playing=false;lastTime=null;progress=0;levelIndex=idx;
+ const level=levels[idx];paths=level.paths.map(p=>({...p,start:{...p.start},a:p.start.a,d:p.start.d,e:p.start.e}));
+ coins=level.coins.map(c=>({...c,got:false}));$('levelBadge').textContent=`Level ${idx+1} / ${levels.length}`;
+ $('description').textContent=level.description;$('hint').textContent=`💡 ${level.hint}`;
+ buildControls();disableInputs(false);updateStatus();$('reset').textContent='↺ Level zurücksetzen';$('game').classList.remove('editor-active');draw();
+}
+function disableInputs(disabled){
+ if(isTextLevel()){
+  paths.forEach((p,idx)=>{
+   const input=$('equationInput'+idx);if(input)input.disabled=disabled;
+   const apply=$('applyEquation'+idx);if(apply)apply.disabled=disabled;
+  });
+  $('jump').disabled=disabled||!paths.every(p=>p.hasEquation);
+  return;
+ }
+
+ for(const p of paths)for(const k of ['a','d','e'])p.inputs[k].disabled=disabled||!p.editable.includes(k);
+ $('jump').disabled=disabled;
+}
+function updateStatus(){ $('status').textContent=`Münzen: ${coins.filter(c=>c.got).length} / ${coins.length}`; }
+function background(){
+ const sky=ctx.createLinearGradient(0,0,0,500);
+ sky.addColorStop(0,'#79caff');sky.addColorStop(1,'#e5faff');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,1000,500);
+ // Spielfeld: Himmel über y=0, grüne Grasnarbe auf y=0, Erde darunter.
+ // Der Boden reicht durchgehend in positive UND negative x-Richtung.
+ ctx.save();ctx.beginPath();ctx.rect(plot.left,plot.top,plot.right-plot.left,plot.bottom-plot.top);ctx.clip();
+ const groundY=py(0);
+ const fieldSky=ctx.createLinearGradient(0,plot.top,0,groundY);
+ fieldSky.addColorStop(0,'#76c9ff');fieldSky.addColorStop(1,'#e4f8ff');
+ ctx.fillStyle=fieldSky;ctx.fillRect(plot.left,plot.top,plot.right-plot.left,Math.max(0,groundY-plot.top));
+ const dirt=ctx.createLinearGradient(0,groundY,0,plot.bottom);
+ dirt.addColorStop(0,'#ae7445');dirt.addColorStop(1,'#684225');
+ ctx.fillStyle=dirt;ctx.fillRect(plot.left,groundY,plot.right-plot.left,plot.bottom-groundY);
+ // Dezente Erdschichten und Steinchen, damit auch unter y=0 etwas zu sehen ist.
+ ctx.strokeStyle='#754a2e';ctx.lineWidth=2;
+ for(let y=groundY+36;y<plot.bottom;y+=46){
+  ctx.beginPath();ctx.moveTo(plot.left,y);ctx.lineTo(plot.right,y+6);ctx.stroke();
+ }
+ for(let j=0;j<4;j++)for(let i=0;i<15;i++){
+  const sx=plot.left+24+i*61+(j%2)*22;
+  const sy=groundY+27+j*36+(i%3)*5;
+  if(sy>=plot.bottom-5)continue;
+  ctx.fillStyle=(i+j)%2?'#d5ad7b':'#8b5a37';
+  ctx.beginPath();ctx.ellipse(sx,sy,4+(i%3),2.5,0,0,Math.PI*2);ctx.fill();
+ }
+ // Gras liegt auf der x-Achse (y=0), unabhängig vom sichtbaren x-Bereich.
+ ctx.fillStyle='#388b42';ctx.fillRect(plot.left,groundY-4,plot.right-plot.left,11);
+ ctx.fillStyle='#79c96c';ctx.fillRect(plot.left,groundY-8,plot.right-plot.left,5);
+ // Raster bleibt über Himmel, Gras und Erde ablesbar.
+ ctx.lineWidth=1;ctx.strokeStyle='#ffffff8c';
+ for(let i=Math.ceil(view.xMin);i<=Math.floor(view.xMax);i++){
+  ctx.beginPath();ctx.moveTo(px(i),plot.top);ctx.lineTo(px(i),plot.bottom);ctx.stroke();
+ }
+ for(let i=Math.ceil(view.yMin);i<=Math.floor(view.yMax);i++){
+  ctx.beginPath();ctx.moveTo(plot.left,py(i));ctx.lineTo(plot.right,py(i));ctx.stroke();
+ }
+ // Beide Koordinatenachsen verlaufen durch (0|0).
+ ctx.strokeStyle='#284f69';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(px(0),plot.top);ctx.lineTo(px(0),plot.bottom);ctx.moveTo(plot.left,py(0));ctx.lineTo(plot.right,py(0));ctx.stroke();
+ // Kleine Teilstriche und Zahlen für positive und negative Koordinaten.
+ ctx.fillStyle='#173b55';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.textBaseline='top';
+ for(let i=Math.ceil(view.xMin);i<=Math.floor(view.xMax);i++){
+  if(i===0 || i%2!==0)continue;
+  ctx.fillText(String(i),px(i),py(0)+9);
+ }
+ ctx.textAlign='right';ctx.textBaseline='middle';
+ for(let i=Math.ceil(view.yMin);i<=Math.floor(view.yMax);i++){
+  if(i===0 || i%2!==0)continue;
+  ctx.fillStyle=i<0?'#fff4df':'#173b55';ctx.fillText(String(i),px(0)-11,py(i));
+ }
+ ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('0',px(0)-9,py(0)+7);
+ ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font='bold 18px system-ui';
+ ctx.fillText('x',plot.right-13,py(0)-10);ctx.fillText('y',px(0)+12,plot.top+22);
+ ctx.restore();
+ if(paths.length>1){
+  const x=paths[0].to;ctx.save();ctx.setLineDash([8,7]);ctx.strokeStyle='#284d63';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(px(x),plot.top);ctx.lineTo(px(x),plot.bottom);ctx.stroke();ctx.restore();
+  ctx.fillStyle='#204b70';ctx.font='bold 18px system-ui';ctx.textAlign='center';
+  ctx.fillText('Wechsel',px(x),plot.top-12);
+ }
+}
+
+function coin(c){ctx.save();if(c.got)ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(px(c.x),py(c.y),19,0,Math.PI*2);ctx.fillStyle='#ffcf32';ctx.fill();ctx.strokeStyle='#ba8507';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#fff2a2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 22px system-ui';ctx.fillText('★',px(c.x),py(c.y)+1);ctx.restore();}
+function avatar(x,y){if(y<view.yMin-1||y>view.yMax+1)return;ctx.save();ctx.translate(px(x),py(y));ctx.fillStyle='#174b87';ctx.fillRect(-10,4,9,18);ctx.fillRect(2,4,9,18);ctx.fillStyle='#d52b38';ctx.fillRect(-13,-13,26,24);ctx.fillStyle='#ffce9f';ctx.beginPath();ctx.arc(0,-19,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cf2e35';ctx.fillRect(-15,-35,30,8);ctx.fillRect(-11,-41,22,8);ctx.fillStyle='#493329';ctx.fillRect(-12,20,13,6);ctx.fillRect(3,20,13,6);ctx.restore();}
+function segmentAt(x){return paths.find((p,i)=>x>=p.from-1e-8&&(x<p.to-1e-8||i===paths.length-1&&x<=p.to+1e-8))||paths[paths.length-1];}
+function draw(){
+ if(editorOpen){drawEditor();return;}
+ background();ctx.save();ctx.beginPath();ctx.rect(plot.left,plot.top,plot.right-plot.left,plot.bottom-plot.top);ctx.clip();
+ // Alle Parabeln werden über den gesamten sichtbaren x-Bereich als gestrichelte
+ // Verlängerungen gezeichnet. Nur die tatsächlich bespielten Intervalle sind kräftig.
+ paths.forEach((p,i)=>{
+  if(isTextLevel()&&!p.hasEquation)return;
+  ctx.save();ctx.globalAlpha=0.43;ctx.strokeStyle=colors[i];
+  ctx.lineWidth=3.5;ctx.setLineDash([9,7]);ctx.lineCap='round';
+  ctx.beginPath();
+  for(let j=0;j<=540;j++){
+   const x=view.xMin+(view.xMax-view.xMin)*j/540;
+   if(j===0)ctx.moveTo(px(x),py(f(p,x)));
+   else ctx.lineTo(px(x),py(f(p,x)));
+  }
+  ctx.stroke();ctx.restore();
+ });
+ paths.forEach((p,i)=>{
+  if(isTextLevel()&&!p.hasEquation)return;
+  ctx.strokeStyle=colors[i];ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+  for(let j=0;j<=220;j++){
+   const x=p.from+(p.to-p.from)*j/220;
+   if(j===0)ctx.moveTo(px(x),py(f(p,x)));
+   else ctx.lineTo(px(x),py(f(p,x)));
+  }
+  ctx.stroke();
+ });
+ for(const c of coins)coin(c);if(!isTextLevel()||paths.every(p=>p.hasEquation))avatar(progress,f(segmentAt(progress),progress));ctx.restore();
+ ctx.textAlign='left';ctx.font='bold 21px system-ui';ctx.fillStyle='#16354b';ctx.fillText(`⭐ ${coins.filter(c=>c.got).length} / ${coins.length}`,795,37);
+}
+function startJump(){if(!started||playing||(isTextLevel()&&!paths.every(p=>p.hasEquation)))return;playing=true;progress=paths[0].from;lastTime=null;coins.forEach(c=>c.got=false);disableInputs(true);updateStatus();rafId=requestAnimationFrame(step);}
+function step(t){if(!playing)return;const previous=progress;if(lastTime!==null)progress=Math.min(10,progress+(t-lastTime)/520);lastTime=t;
+ // Wenn die Figur den Wechselpunkt erreicht, müssen sich beide Funktionswerte dort treffen.
+ if(paths.length>1)for(let i=0;i<paths.length-1;i++){
+ const left=paths[i],right=paths[i+1],boundary=left.to;
+ if(previous<boundary&&progress>=boundary&&Math.abs(f(left,boundary)-f(right,boundary))>0.35){progress=boundary;finish(false,'Die beiden Parabeln treffen sich bei x = '+fmt(boundary)+' nicht. Gleiche die Funktionswerte am Übergang an.');return;}
+ }
+ for(const c of coins){if(!c.got&&previous<=c.x&&progress>=c.x){const p=segmentAt(c.x);if(Math.abs(f(p,c.x)-c.y)<=0.32)c.got=true;}}
+ updateStatus();draw();if(progress<10){rafId=requestAnimationFrame(step);return;}finish(true,'');
+}
+function finish(reachedEnd,reason){playing=false;disableInputs(false);updateStatus();draw();const count=coins.filter(c=>c.got).length;
+ if(reachedEnd&&count===coins.length){if(customPlaying){showOverlay('🏆 Dein Level geschafft!', 'Du hast alle Münzen in deinem eigenen Level gesammelt!', '🛠️ Zurück zum Editor','backEditor');}else if(levelIndex===levels.length-1){editorUnlocked=true;updateEditorAccess();showOverlay('🏆 Alle 10 Level geschafft!',`Du hast alle ${levels.length} Level gelöst! Jetzt kannst du einen eigenen Level bauen.`, '🛠️ Eigenen Level gestalten','openEditor');}else{showOverlay('🏆 Level geschafft!',`Du hast alle ${coins.length} Münzen gesammelt!`, `▶ Level ${levelIndex+2} starten`,'next');}}
+ else{showOverlay('Noch nicht geschafft',reason||`Du hast ${count} von ${coins.length} Münzen gesammelt. Verändere die Parameter und versuche es erneut.`,'Weiter tüfteln','retry');}
+}
+function resetLevel(){loadLevel(levelIndex);$('overlay').hidden=true;started=true;}
+$('overlayButton').addEventListener('click',()=>{const action=overlayAction;$('overlay').hidden=true;started=true;if(action==='next')loadLevel(levelIndex+1);else if(action==='restart')loadLevel(0);else if(action==='openEditor'||action==='backEditor')openEditor();});
+// Lehrermodus: nur eine einfache Unterrichtssperre, kein sicherer Passwortschutz.
+const TEACHER_CODE='PARABEL7'; // Hier kannst du den Code ändern.
+let teacherUnlocked=false;
+const teacherModal=$('teacherModal');
+function closeTeacher(){teacherModal.hidden=true;}
+function openTeacher(){
+ teacherModal.hidden=false;
+ $('teacherLogin').hidden=teacherUnlocked;
+ $('teacherChooser').hidden=!teacherUnlocked;
+ $('teacherError').textContent='';
+ if(!teacherUnlocked){$('teacherCode').value='';$('teacherCode').focus();}
+ else { $('teacherLevel').value=editorOpen?String(levels.length):String(levelIndex);syncTeacherSlider(); }
+}
+function unlockTeacher(){
+ if($('teacherCode').value.trim()!==TEACHER_CODE){$('teacherError').textContent='Code nicht korrekt.';return;}
+ teacherUnlocked=true;
+ updateEditorAccess();
+ $('teacherLogin').hidden=true;
+ $('teacherChooser').hidden=false;
+ $('teacherLevel').value=editorOpen?String(levels.length):String(levelIndex);
+ syncTeacherSlider();
+}
+const teacherSelect=$('teacherLevel');
+teacherSelect.max=String(levels.length);
+function syncTeacherSlider(){
+ const selected=Number(teacherSelect.value);
+ const label=selected===levels.length?'🛠️ Level-Editor':`Level ${selected+1} – ${levels[selected].title.replace(/^Level\s+\d+\s*[–-]\s*/, '')}`;
+ $('teacherLevelLabel').textContent=label;
+}
+teacherSelect.addEventListener('input',syncTeacherSlider);
+syncTeacherSlider();
+$('teacherOpen').addEventListener('click',openTeacher);
+$('teacherUnlock').addEventListener('click',unlockTeacher);
+$('teacherCode').addEventListener('keydown',e=>{if(e.key==='Enter')unlockTeacher();});
+$('teacherCloseLogin').addEventListener('click',closeTeacher);
+$('teacherClose').addEventListener('click',closeTeacher);
+$('teacherGo').addEventListener('click',()=>{
+ const target=Number(teacherSelect.value);
+ if(!Number.isInteger(target)||target<0||target>levels.length)return;
+ closeTeacher();
+ if(target===levels.length){if(teacherUnlocked)openEditor();return;}
+ editorOpen=false;customPlaying=false;loadLevel(target);$('overlay').hidden=true;started=true;
+});
+teacherModal.addEventListener('click',e=>{if(e.target===teacherModal)closeTeacher();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!teacherModal.hidden)closeTeacher();});
+
+// --------------------- LEVEL-EDITOR ---------------------
+// Der Editor wird erst nach erfolgreichem Abschluss von Level 10
+// oder nach Eingabe des Lehrercodes freigeschaltet.
+// Eine Freischaltung aus alten Versionen im localStorage zählt nicht mehr.
+// Bei einem neuen Seitenaufruf beginnt der Schülerzugang wieder gesperrt.
+function updateEditorAccess(){
+ const access=editorUnlocked || teacherUnlocked;
+ const shortcut=$('editorOpenShortcut');
+ shortcut.hidden=!access;
+ shortcut.disabled=!access;
+ shortcut.setAttribute('aria-hidden',String(!access));
+}
+updateEditorAccess();
+$('editorOpenShortcut').addEventListener('click',()=>{
+ if(editorUnlocked || teacherUnlocked)openEditor();
+});
+function sayEditor(message,problem=false){$('editorFeedback').textContent=message;$('editorFeedback').style.color=problem?'#b02c2c':'#215c75';}
+function newDraft(){return {title:'Mein Parabel-Level',count:1,boundary:5,equations:['-0,15(x-2,5)^2+7,5','-0,15(x-7,5)^2+7,5'],mode:'slider',coins:[]};}
+// Die Regler steuern die Musterparabeln. Der Export bleibt kompatibel mit bisherigen Level-Codes.
+const editorLimits={a:[-0.8,0.8,0.01],d:[-5,13,0.1],e:[-3,10.5,0.1]};
+function editorParams(i){
+ if($('editorMode').value==='text'){
+  const input=$('editorText'+i);
+  if(!input)throw Error('Das Freitextfeld ist nicht verfügbar.');
+  const parsed=parseEquation(input.value);
+  if(!parsed)throw Error(`Parabel ${i+1}: Ungültige Funktion. Beispiel: -0,4(x-2,5)^2+7,5 oder -0,4x^2+2x+5.`);
+  if(Object.values(parsed).some(v=>!Number.isFinite(v)||Math.abs(v)>1000))throw Error('Die gewählten Werte sind zu groß.');
+  return parsed;
+ }
+ const params={};
+ for(const k of ['a','d','e']){
+  const input=$('editor'+i+k);
+  if(!input)throw Error('Ein Regler ist noch nicht verfügbar.');
+  params[k]=Number(input.value);
+ }
+ return params;
+}
+function editorEquation(p){
+ return `${fmt(p.a,2)}(x${p.d>=0?'−':'+'}${fmt(Math.abs(p.d))})²${p.e>=0?'+':''}${fmt(p.e)}`;
+}
+function editorPaths(checkTransition=false){
+ const count=Number($('editorCount').value),boundary=Number($('editorBoundary').value);
+ if(count===2&&(!Number.isFinite(boundary)||boundary<1||boundary>9))throw Error('Der Wechselpunkt muss zwischen x = 1 und x = 9 liegen.');
+ const result=[];
+ for(let i=0;i<count;i++){
+  const parsed=editorParams(i);
+  if(!Object.values(parsed).every(Number.isFinite))throw Error('Bitte gültige Parameter wählen.');
+  if(checkTransition&&Math.abs(parsed.a)<0.005)throw Error(`Parabel ${i+1}: a darf nicht 0 sein, sonst ist es keine quadratische Funktion.`);
+  result.push({from:i===0?0:boundary,to:i===count-1?10:boundary,...parsed});
+ }
+ if(checkTransition&&count===2&&Math.abs(f(result[0],boundary)-f(result[1],boundary))>0.35)
+  throw Error(`Am Wechselpunkt x = ${fmt(boundary)} treffen sich die Musterparabeln nicht. Passe die Regler an.`);
+ return result;
+}
+function updateEditorForm(){
+ const count=Number($('editorCount').value);
+ const mode=$('editorMode').value;
+ $('editorBoundaryBox').hidden=count!==2;
+ const host=$('editorEquations');host.innerHTML='';
+ for(let i=0;i<count;i++){
+  const saved=editorDraft.equations[i]||'';
+  const parsed=parseEquation(saved)||{a:-0.4,d:i===0?2.5:7.5,e:7.5};
+  const wrap=document.createElement('div');wrap.className='editor-curve';wrap.style.setProperty('--line',colors[i]);
+  const heading=document.createElement('h3');heading.textContent=`${i===0?'Blaue':'Rote'} Musterparabel`;
+  const formula=document.createElement('div');formula.className='formula';formula.id='editorFormula'+i;
+  wrap.append(heading,formula);
+  if(mode==='slider'){
+   const ranges=document.createElement('div');ranges.className='editor-range-grid';
+   for(const k of ['a','d','e']){
+    const [min,max,step]=editorLimits[k];
+    const part=document.createElement('div');
+    const label=document.createElement('label');label.htmlFor='editor'+i+k;
+    const out=document.createElement('output');out.id='editorOut'+i+k;
+    label.append(document.createTextNode(k+' = '),out);
+    const input=document.createElement('input');input.type='range';input.id='editor'+i+k;input.min=min;input.max=max;input.step=step;
+    input.value=String(Math.min(max,Math.max(min,Number(parsed[k]))));
+    const limits=document.createElement('div');limits.className='range';
+    limits.innerHTML=`<span>${fmt(min,k==='a'?2:1)}</span><span>${fmt(max,k==='a'?2:1)}</span>`;
+    input.addEventListener('input',()=>{
+     const p=editorParams(i);editorDraft.equations[i]=editorEquation(p);syncEditorDisplay(i);redrawEditor();
+    });
+    part.append(label,input,limits);ranges.appendChild(part);
+   }
+   wrap.appendChild(ranges);
+  }else{
+   const label=document.createElement('label');label.htmlFor='editorText'+i;label.textContent=`${i===0?'f':'g'}(x) =`;
+   const input=document.createElement('input');input.type='text';input.className='editor-text-input';input.id='editorText'+i;
+   input.value=saved||editorEquation(parsed);
+   input.placeholder='-0,4(x-2,5)^2+7,5';input.spellcheck=false;
+   const error=document.createElement('div');error.id='editorTextError'+i;error.className='editor-input-error';
+   input.addEventListener('input',()=>{
+    const p=parseEquation(input.value);
+    if(p&&Object.values(p).every(v=>Number.isFinite(v)&&Math.abs(v)<=1000)){
+     error.textContent='';editorDraft.equations[i]=input.value;
+     formula.textContent=`${i===0?'f':'g'}(x) = ${editorEquation(p)}`;
+     redrawEditor();
+    }else{
+     error.textContent='Bitte eine gültige quadratische Funktion eingeben.';
+     formula.textContent='Eingabe noch nicht gültig';
+     editorDesignPaths=[];draw();
+     sayEditor(`Parabel ${i+1}: Bitte die Funktionsgleichung korrigieren.`,true);
+    }
+   });
+   wrap.append(label,input,error);
+   formula.textContent=`${i===0?'f':'g'}(x) = ${editorEquation(parsed)}`;
+  }
+  host.appendChild(wrap);
+  if(mode==='slider')syncEditorDisplay(i);
+ }
+ redrawEditor();
+}
+function syncEditorDisplay(i){
+ const p=editorParams(i);
+ for(const k of ['a','d','e'])$('editorOut'+i+k).textContent=fmt(p[k],k==='a'?2:1);
+ $('editorFormula'+i).textContent=`${i===0?'f':'g'}(x) = ${editorEquation(p)}`;
+ editorDraft.equations[i]=editorEquation(p);
+}
+function preserveEditorEquations(){
+ const oldCount=Number($('editorCount').dataset.previousCount||editorDraft.count);
+ for(let i=0;i<oldCount;i++){
+  if($('editorMode').dataset.previousMode==='text'){
+   const input=$('editorText'+i);
+   if(input){
+    if(!parseEquation(input.value))throw Error(`Parabel ${i+1}: Korrigiere zuerst die Funktionsgleichung.`);
+    editorDraft.equations[i]=input.value;
+   }
+  }else{
+   const input=$('editor'+i+'a');
+   if(input)editorDraft.equations[i]=editorEquation({a:Number(input.value),d:Number($('editor'+i+'d').value),e:Number($('editor'+i+'e').value)});
+  }
+ }
+}
+function redrawEditor(){
+ if(!editorOpen)return;
+ try{editorDesignPaths=editorPaths();sayEditor('Tippe ins Spielfeld, um Münzen zu platzieren.');}
+ catch(err){editorDesignPaths=[];sayEditor(err.message,true);}
+ $('editorCoins').textContent=`Münzen: ${editorDraft.coins.length}/8`+(editorDraft.coins.length?' · '+editorDraft.coins.map(c=>`(${fmt(c.x)} | ${fmt(c.y)})`).join('  '):'');
+ draw();
+}
+function drawEditor(){
+ const oldPaths=paths;paths=editorDesignPaths;
+ background();ctx.save();ctx.beginPath();ctx.rect(plot.left,plot.top,plot.right-plot.left,plot.bottom-plot.top);ctx.clip();
+ editorDesignPaths.forEach((p,i)=>{
+  ctx.save();ctx.strokeStyle=colors[i];ctx.globalAlpha=.34;ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();
+  for(let j=0;j<=360;j++){const x=view.xMin+(view.xMax-view.xMin)*j/360;j?ctx.lineTo(px(x),py(f(p,x))):ctx.moveTo(px(x),py(f(p,x)));}ctx.stroke();ctx.restore();
+  ctx.strokeStyle=colors[i];ctx.lineWidth=5;ctx.beginPath();
+  for(let j=0;j<=160;j++){const x=p.from+(p.to-p.from)*j/160;j?ctx.lineTo(px(x),py(f(p,x))):ctx.moveTo(px(x),py(f(p,x)));}ctx.stroke();
+ });
+ editorDraft.coins.forEach(c=>coin(c));ctx.restore();paths=oldPaths;
+ ctx.fillStyle='#17354f';ctx.font='bold 17px system-ui';ctx.textAlign='left';ctx.fillText('🛠️ Editor · Münzen per Klick setzen',plot.left+12,plot.top+22);
+}
+function openEditor(){
+ if(!editorUnlocked&&!teacherUnlocked)return;
+ cancelAnimationFrame(rafId);playing=false;customPlaying=false;editorOpen=true;
+ $('overlay').hidden=true;$('editorPanel').hidden=false;$('gameControls').hidden=true;
+ $('levelBadge').textContent='🛠️ Level-Editor';$('description').textContent='Gestalte deine eigene Aufgabe.';
+ $('game').classList.add('editor-active');
+ if(!editorDraft)editorDraft=newDraft();
+ $('editorTitle').value=editorDraft.title;$('editorCount').value=String(editorDraft.count);$('editorBoundary').value=String(editorDraft.boundary);
+ $('editorMode').value=editorDraft.mode||'slider';$('editorMode').dataset.previousMode=$('editorMode').value;$('editorCount').dataset.previousCount=String(editorDraft.count);
+ updateEditorForm();
+}
+function closeEditor(){
+ $('game').classList.remove('editor-active');loadLevel(levelIndex);started=true;
+}
+$('editorCount').addEventListener('change',()=>{
+ try{preserveEditorEquations();editorDraft.count=Number($('editorCount').value);$('editorCount').dataset.previousCount=String(editorDraft.count);updateEditorForm();}
+ catch(err){$('editorCount').value=String(editorDraft.count);sayEditor(err.message,true);}
+});
+$('editorMode').addEventListener('change',()=>{
+ const newMode=$('editorMode').value;
+ try{
+  preserveEditorEquations();
+  if(newMode==='slider')for(let i=0;i<Number($('editorCount').value);i++){
+   const p=parseEquation(editorDraft.equations[i]);
+   if(!p||Object.keys(editorLimits).some(k=>p[k]<editorLimits[k][0]-0.0001||p[k]>editorLimits[k][1]+0.0001))
+    throw Error('Diese Funktion liegt außerhalb der Reglergrenzen. Bitte im Freitext anpassen.');
+  }
+  editorDraft.mode=newMode;$('editorMode').dataset.previousMode=newMode;updateEditorForm();
+ }catch(err){$('editorMode').value=$('editorMode').dataset.previousMode||'slider';sayEditor(err.message,true);}
+});
+$('editorBoundary').addEventListener('input',redrawEditor);
+$('game').addEventListener('click',ev=>{
+ if(!editorOpen||!editorDesignPaths.length)return;
+ if(editorDraft.coins.length>=8){sayEditor('Maximal 8 Münzen möglich.',true);return;}
+ const box=canvas.getBoundingClientRect(),u=(ev.clientX-box.left)/box.width,v=(ev.clientY-box.top)/box.height;
+ const x=Math.round((view.xMin+u*(view.xMax-view.xMin))*10)/10;
+ const y=Math.round((view.yMax-v*(view.yMax-view.yMin))*10)/10;
+ if(x<0.2||x>9.8||y<view.yMin+.3||y>view.yMax-.3){sayEditor('Münzen müssen zwischen x = 0,2 und 9,8 im sichtbaren Bereich liegen.',true);return;}
+ if(editorDraft.coins.some(c=>Math.hypot((c.x-x)*3,c.y-y)<0.45)){sayEditor('Hier liegt bereits eine Münze.',true);return;}
+ editorDraft.coins.push({x,y});redrawEditor();
+});
+$('editorAuto').addEventListener('click',()=>{
+ if(!editorDesignPaths.length){sayEditor('Bitte zuerst Musterparabeln einstellen.',true);return;}
+ const positions=editorDesignPaths.length===1?[1.5,4,6.5,9]:editorDesignPaths.flatMap(p=>[p.from+(p.to-p.from)*.3,p.from+(p.to-p.from)*.7]);
+ const proposed=[];
+ for(const x of positions){const path=editorDesignPaths.find((p,i)=>x>=p.from&&(x<p.to||i===editorDesignPaths.length-1));const y=f(path,x);
+ if(y<view.yMin+0.4||y>view.yMax-0.4){sayEditor('Einige Münzen wären außerhalb des Spielfelds. Ändere die Musterparabel.',true);return;}
+ proposed.push({x:Math.round(x*100)/100,y:Math.round(y*100)/100});}
+ editorDraft.coins=proposed;redrawEditor();
+});
+$('editorUndo').addEventListener('click',()=>{editorDraft.coins.pop();redrawEditor();});
+$('editorClear').addEventListener('click',()=>{editorDraft.coins=[];redrawEditor();});
+function readDraft(){
+ if(!editorOpen)throw Error('Öffne zuerst den Level-Editor.');
+ editorDraft.title=$('editorTitle').value.trim().slice(0,60)||'Mein Parabel-Level';
+ editorDraft.count=Number($('editorCount').value);
+ editorDraft.boundary=Number($('editorBoundary').value);
+ editorDraft.mode=$('editorMode').value;
+ for(let i=0;i<editorDraft.count;i++){
+  const p=editorParams(i);
+  if(Math.abs(p.a)<0.000001)throw Error(`Parabel ${i+1}: Der Parameter a darf nicht 0 sein.`);
+  editorDraft.equations[i]=editorDraft.mode==='text'?$('editorText'+i).value:editorEquation(p);
+ }
+}
+function validateDraft(){
+ readDraft();const design=editorPaths(true);
+ if(editorDraft.coins.length<2)throw Error('Setze mindestens 2 Münzen.');
+ for(const c of editorDraft.coins){
+  const part=design.find((p,i)=>c.x>=p.from&&(c.x<p.to||i===design.length-1));
+  if(!part||Math.abs(f(part,c.x)-c.y)>0.32)throw Error(`Die Münze bei (${fmt(c.x)} | ${fmt(c.y)}) liegt nicht auf der Musterlösung. Verschiebe sie oder passe deine Parabel an.`);
+ }
+ return design;
+}
+function testDraft(){
+ let design;try{design=validateDraft();}catch(err){sayEditor(err.message,true);return;}
+ editorOpen=false;customPlaying=true;$('game').classList.remove('editor-active');$('editorPanel').hidden=true;$('gameControls').hidden=false;
+ $('levelBadge').textContent='🎮 Dein Level';$('description').textContent=editorDraft.title;
+ $('hint').textContent=editorDraft.mode==='slider' ? (design.length>1?`💡 Stelle beide Parabeln mit den Reglern ein. Bei x = ${fmt(editorDraft.boundary)} müssen sie sich treffen.`:'💡 Verändere a, d und e mit den Schiebereglern.') : (design.length>1?`💡 Gib zwei Funktionen ein, die sich bei x = ${fmt(editorDraft.boundary)} treffen.`:'💡 Finde eine passende quadratische Funktion.');
+ paths=design.map(p=>({from:p.from,to:p.to,a:-0.15,d:p.from+(p.to-p.from)/2,e:6,editable:['a','d','e'],hasEquation:false}));
+ coins=editorDraft.coins.map(c=>({...c,got:false}));progress=0;lastTime=null;started=true;
+ buildControls();disableInputs(false);updateStatus();$('reset').textContent='↩ Zum Editor';draw();
+}
+$('editorTest').addEventListener('click',testDraft);
+$('editorExit').addEventListener('click',closeEditor);
+function portableDraft(){
+ readDraft();validateDraft();
+ return {version:1,title:editorDraft.title,count:editorDraft.count,boundary:editorDraft.boundary,equations:editorDraft.equations,mode:$('editorMode').value,coins:editorDraft.coins.map(c=>({x:c.x,y:c.y}))};
+}
+$('editorExport').addEventListener('click',()=>{
+ try{$('editorCode').value=JSON.stringify(portableDraft());$('editorCode').focus();$('editorCode').select();sayEditor('Level-Code erstellt. Jetzt kopieren und an andere weitergeben.');}
+ catch(err){sayEditor(err.message,true);}
+});
+$('editorImport').addEventListener('click',()=>{
+ try{
+  const obj=JSON.parse($('editorCode').value);
+  if(!obj||obj.version!==1||![1,2].includes(obj.count)||!Array.isArray(obj.coins)||obj.coins.length>8||!Array.isArray(obj.equations))throw Error('Kein gültiger Level-Code.');
+  if(obj.coins.some(c=>typeof c.x!=='number'||typeof c.y!=='number'||!Number.isFinite(c.x)||!Number.isFinite(c.y)||c.x<.2||c.x>9.8||c.y<view.yMin+.3||c.y>view.yMax-.3))throw Error('Ungültige Münzkoordinaten.');
+  if(obj.equations.length<obj.count||obj.equations.some(e=>typeof e!=='string'||e.length>120))throw Error('Ungültige Funktionsgleichung.');
+  editorDraft={title:String(obj.title||'Mein Parabel-Level').slice(0,60),count:obj.count,boundary:Number(obj.boundary),equations:obj.equations.slice(0,2),mode:obj.mode==='text'?'text':'slider',coins:obj.coins.map(c=>({x:c.x,y:c.y}))};
+  $('editorTitle').value=editorDraft.title;$('editorCount').value=String(editorDraft.count);$('editorBoundary').value=String(editorDraft.boundary);
+  $('editorMode').value=editorDraft.mode;$('editorMode').dataset.previousMode=editorDraft.mode;$('editorCount').dataset.previousCount=String(editorDraft.count);updateEditorForm();validateDraft();sayEditor('Level geladen! Du kannst es jetzt bearbeiten oder testen.');
+ }catch(err){sayEditor('Import fehlgeschlagen: '+err.message,true);}
+});
+$('teacherEditor').addEventListener('click',()=>{if(!teacherUnlocked)return;closeTeacher();openEditor();});
+
+$('jump').addEventListener('click',startJump);$('reset').addEventListener('click',()=>{if(customPlaying)openEditor();else resetLevel();});
+loadLevel(0);showOverlay('⭐ Willkommen bei Parabel-Sprung!','Sammle in jedem Level alle Münzen! Ab Level 7 gibst du quadratische Funktionen selbst ein. In Level 10 kombinierst du zwei eigene Parabeln.','Spiel starten','start');
+})();
+</script>
+</body>
+</html>
